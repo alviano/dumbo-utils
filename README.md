@@ -15,3 +15,238 @@ Add to your project with
 ```bash
 $ poetry add dumbo-utils
 ```
+
+
+## Usage
+
+### Bounded integers
+
+`@bounded_integer` turns a class into a frozen, ordered dataclass with a single `value` field, validated against the given bounds.
+
+```python
+from dumbo_utils.primitives import bounded_integer
+
+
+@bounded_integer(min_value=0, max_value=100)
+class Percentage:
+    pass
+
+
+p = Percentage(42)
+assert p.value == 42
+assert int(p) == 42
+assert str(p) == "42"
+assert f"{p:03d}" == "042"
+assert Percentage.parse("7") == Percentage(7)
+assert Percentage.min_value() == 0 and Percentage.max_value() == 100
+
+# arithmetic works with instances and plain ints, and results are validated too
+assert p + 8 == Percentage(50)
+assert 8 + p == Percentage(50)
+assert p - Percentage(2) == Percentage(40)
+assert 2 * p == Percentage(84)
+
+try:
+    Percentage(101)
+except ValueError:
+    pass  # out of bounds
+```
+
+Add your own checks with `__post_init__`; they run after the bounds check.
+
+```python
+from dumbo_utils.primitives import bounded_integer
+from dumbo_utils.validation import validate
+
+
+@bounded_integer(min_value=0, max_value=100)
+class EvenPercentage:
+    def __post_init__(self):
+        validate("value", self.value % 2, equals=0)
+
+
+EvenPercentage(42)
+try:
+    EvenPercentage(43)
+except ValueError:
+    pass  # odd
+```
+
+### Bounded strings
+
+`@bounded_string` works the same way for strings, with length bounds and an optional regex that must match the whole string.
+
+```python
+from dumbo_utils.primitives import bounded_string
+
+
+@bounded_string(min_length=1, max_length=32, pattern=r"[a-z][a-z0-9_]*")
+class Identifier:
+    pass
+
+
+name = Identifier("my_var1")
+assert name.value == "my_var1"
+assert str(name) == "my_var1"
+assert len(name) == 7
+assert Identifier.of("x") < Identifier.of("y")
+
+for invalid in ["", "1abc", "MyVar", "a" * 33]:
+    try:
+        Identifier(invalid)
+    except ValueError:
+        pass
+```
+
+### Private constructors
+
+`PrivateKey` lets a class reject direct construction, so instances can only be built through its factory methods.
+
+```python
+import dataclasses
+from dataclasses import InitVar
+from typing import Any, Final
+
+from dumbo_utils.primitives import PrivateKey
+
+
+@dataclasses.dataclass(frozen=True)
+class Token:
+    value: str
+    key: InitVar[Any]
+    __key: Final = PrivateKey()
+
+    def __post_init__(self, key: Any):
+        self.__key.validate(key)
+
+    @staticmethod
+    def generate() -> "Token":
+        return Token("secret", key=Token.__key)
+
+
+Token.generate()
+try:
+    Token("forged", key=object())
+except ValueError:
+    pass  # Invalid call to private method
+```
+
+### Positive integers or unbounded
+
+`PositiveIntegerOrUnbounded` is either a positive integer or "unbounded", which is greater than any integer.
+
+```python
+from dumbo_utils.primitives import PositiveIntegerOrUnbounded
+
+limit = PositiveIntegerOrUnbounded.of(10)
+no_limit = PositiveIntegerOrUnbounded.of_unbounded()
+
+assert limit.is_int and limit.int_value == 10
+assert no_limit.is_unbounded and str(no_limit) == "unbounded"
+assert limit < no_limit
+assert limit + 5 == PositiveIntegerOrUnbounded.of(15)
+assert limit + no_limit == no_limit
+assert no_limit.greater_than(1_000_000)
+```
+
+### Validation
+
+`validate` and `ValidationError` come from [valid8](https://smarie.github.io/python-valid8/); `ValidationError` is a subclass of `ValueError`. `pattern` builds a validator from a regex that must match the whole string.
+
+```python
+from dumbo_utils.validation import ValidationError, pattern, validate
+
+validate("age", 42, min_value=0, max_value=150)
+validate("code", "AB12", custom=pattern(r"[A-Z]{2}[0-9]{2}"))
+
+try:
+    validate("code", "AB123", custom=pattern(r"[A-Z]{2}[0-9]{2}"))
+except ValidationError:
+    pass
+```
+
+### Lazy logging
+
+`log(level, func)` calls `func` only if `level` is enabled, so expensive messages cost nothing when they are not logged. `func` returns a message, `(msg, args)` or `(msg, args, kwargs)`. `dlog` does the same, but only when Python runs without `-O`.
+
+```python
+import logging
+
+from dumbo_utils.logging import dlog, log
+
+data = list(range(1000))
+
+log(logging.INFO, lambda: "starting")
+log(logging.INFO, lambda: ("processed %d items", (len(data),)))
+log(logging.INFO, lambda: ("total %d", (sum(data),), {"extra": {"source": "example"}}))
+dlog(logging.DEBUG, lambda: f"items: {data}")  # only built if DEBUG is enabled
+```
+
+### Console
+
+`dumbo_utils.console` provides a shared [rich](https://rich.readthedocs.io/) console with prompts, and a `log` logger. Importing it configures the root logger to print through rich.
+
+```python
+from dumbo_utils.console import confirm, console, log, prompt
+
+console.print("[bold green]Hello![/bold green]")
+log.warning("something [italic]looks[/italic] odd")
+
+name = prompt.ask("Your name")
+if confirm.ask("Continue?"):
+    console.print(f"Welcome, {name}")
+```
+
+### Attribute dictionaries
+
+`Bunch` is a `dict` whose keys can also be read, set and deleted as attributes.
+
+```python
+from dumbo_utils.objects import Bunch
+
+config = Bunch(host="localhost", port=8080)
+assert config.host == "localhost"
+config.debug = True
+assert config["debug"] is True
+del config.port
+assert sorted(config.keys()) == ["debug", "host"]
+```
+
+### Files next to your code
+
+`load_file(__file__, path)` reads a UTF-8 file relative to the module that calls it, which is handy for templates or data shipped with a package.
+
+```python
+from dumbo_utils.files import load_file
+
+template = load_file(__file__, "templates/page.html")
+```
+
+### Objects in URLs
+
+`compress_object_for_url` serializes a JSON-compatible object into a compact string to put in a URL. It appends `%21` (an encoded `!`) by default; pass `suffix` to change it.
+
+```python
+from dumbo_utils.url import compress_object_for_url
+
+assert compress_object_for_url({"foo": "bar"}) == "eJxLrfTKTTKyyPTP9MqMjPDMTAu0tQUASdgGyg==%21"
+assert compress_object_for_url({"foo": "bar"}, suffix="") == "eJxLrfTKTTKyyPTP9MqMjPDMTAu0tQUASdgGyg=="
+```
+
+
+## Development
+
+Run the tests with
+```bash
+$ poetry install
+$ poetry run pytest
+```
+
+To release a new version on PyPI, bump the version, commit, and push a matching tag:
+```bash
+$ poetry version <new-version>
+$ git commit -am "Release <new-version>"
+$ git tag v<new-version>
+$ git push origin main v<new-version>
+```
+GitHub Actions runs the tests, builds the package and publishes it.
