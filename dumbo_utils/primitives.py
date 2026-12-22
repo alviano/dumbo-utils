@@ -124,7 +124,7 @@ class BoundedInteger:
 
     def _operand(self, other: object) -> int | None:
         if type(other) is type(self):
-            return other.value  # type: ignore[attr-defined]
+            return other.value
         return other if _is_int(other) else None  # type: ignore[return-value]
 
     def _binary(self, op: Callable[[int, int], int], other: object, reflected: bool = False) -> Any:
@@ -190,7 +190,7 @@ class BoundedString:
         cls._min_length = min_length
         cls._max_length = max_length
         cls._pattern = the_pattern
-        cls._pattern_check = staticmethod(validation.pattern(the_pattern))  # type: ignore[assignment]
+        cls._pattern_check = staticmethod(validation.pattern(the_pattern))
         _chain_post_init(cls)
 
     def __new__(cls, *args: Any, **kwargs: Any) -> Self:
@@ -236,8 +236,8 @@ class BoundedString:
 
 for _cls in (BoundedInteger, BoundedString):
     # dataclass(frozen=True) only blocks fields on subclasses; block every attribute, as the decorators did
-    _cls.__setattr__ = _frozen_setattr  # type: ignore[method-assign, assignment]
-    _cls.__delattr__ = _frozen_delattr  # type: ignore[method-assign, assignment]
+    _cls.__setattr__ = _frozen_setattr
+    _cls.__delattr__ = _frozen_delattr
 
 
 def _subclass_from_decorated(cls: type, base: type, reserved: list[str], **class_kwargs: Any) -> Any:

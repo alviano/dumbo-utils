@@ -23,6 +23,7 @@ packages = [{include = "dumbo_utils"}]
 coverage = "^7.18.0"
 pytest = "^9.2.0"
 ruff = "^0.17.8"
+pyright = "^1.1.414"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
@@ -41,3 +42,7 @@ source = ["dumbo_utils"]
 [tool.coverage.report]
 show_missing = true
 fail_under = 95
+
+[tool.pyright]
+include = ["dumbo_utils", "tests/test_typing.py"]
+reportUnnecessaryTypeIgnoreComment = "error"

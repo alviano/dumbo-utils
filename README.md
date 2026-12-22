@@ -287,11 +287,14 @@ assert decompress_object_from_url("eJxLrfTKTTKyyPTP9MqMjPDMTAu0tQUASdgGyg==%21")
 
 ## Development
 
-Run the tests with
+Run the checks that CI runs with
 ```bash
 $ poetry install
+$ poetry run ruff check .
+$ poetry run pyright
 $ poetry run pytest
 ```
+pyright checks the library and `tests/test_typing.py`, which fails if type checkers stop understanding the bounded classes.
 
 To release a new version:
 1. Describe the changes in a `## [<new-version>] - YYYY-MM-DD` section of `CHANGELOG.md`, with migration notes for anything that breaks compatibility.

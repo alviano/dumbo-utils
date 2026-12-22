@@ -23,6 +23,8 @@ jobs:
         run: poetry install --no-interaction
       - name: Lint
         run: poetry run ruff check .
+      - name: Type check
+        run: poetry run pyright
       - name: Run tests with coverage
         run: |
           poetry run coverage run -m pytest -q
