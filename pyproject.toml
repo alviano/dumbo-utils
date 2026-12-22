@@ -1,6 +1,6 @@
 [project]
 name = "dumbo-utils"
-version = "0.6.0"
+version = "0.7.0"
 description = "Different utilities to be reused in other projects"
 authors = [{name = "Mario Alviano", email = "mario.alviano@gmail.com"}]
 readme = "README.md"

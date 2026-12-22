@@ -6,7 +6,7 @@ version is 0, a minor bump (0.5 → 0.6) may break compatibility.
 Each release section is published as the GitHub release notes, so keep the `## [x.y.z] - YYYY-MM-DD` headings.
 
 
-## [0.7.0] - Unreleased
+## [0.7.0] - 2026-12-22
 
 Importing `dumbo_utils.console` no longer configures the root logger; rich 15 is supported.
 
