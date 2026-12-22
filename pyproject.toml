@@ -1,19 +1,23 @@
-[tool.poetry]
+[project]
 name = "dumbo-utils"
 version = "0.6.0"
 description = "Different utilities to be reused in other projects"
-authors = ["Mario Alviano <mario.alviano@gmail.com>"]
+authors = [{name = "Mario Alviano", email = "mario.alviano@gmail.com"}]
 readme = "README.md"
-packages = [{include = "dumbo_utils"}]
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.13,<4.0"
+dependencies = [
+    "rich>=14.3.3,<16",
+    "typeguard>=4.5.1,<5",
+]
 
-[tool.poetry.urls]
+[project.urls]
 Repository = "https://github.com/alviano/dumbo-utils"
 Changelog = "https://github.com/alviano/dumbo-utils/blob/main/CHANGELOG.md"
 
-[tool.poetry.dependencies]
-python = ">=3.13,<4.0"
-rich = ">=14.3.3,<16"
-typeguard = "^4.5.1"
+[tool.poetry]
+packages = [{include = "dumbo_utils"}]
 
 [tool.poetry.group.dev.dependencies]
 coverage = "^7.1.0"
@@ -21,7 +25,7 @@ pytest = "^9.0.2"
 ruff = "^0.17.8"
 
 [build-system]
-requires = ["poetry-core"]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
 
 [tool.ruff]
