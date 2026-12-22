@@ -1,12 +1,18 @@
 [project]
 name = "dumbo-utils"
-version = "0.7.0"
+version = "0.7.1"
 description = "Different utilities to be reused in other projects"
 authors = [{name = "Mario Alviano", email = "mario.alviano@gmail.com"}]
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.13,<4.0"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
 dependencies = [
     "rich>=14.3.3,<16",
     "typeguard>=4.5.1,<5",

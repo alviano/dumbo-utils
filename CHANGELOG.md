@@ -6,6 +6,19 @@ version is 0, a minor bump (0.5 → 0.6) may break compatibility.
 Each release section is published as the GitHub release notes, so keep the `## [x.y.z] - YYYY-MM-DD` headings.
 
 
+## [0.7.1] - 2026-12-22
+
+### Fixed
+- `dumbo_utils.console.prompt` and `confirm` ignored the shared `console` (rich's `Prompt.ask` is a class method),
+  so questions were not captured, recorded or redirected with it. They now ask on the shared console, unless
+  `console=` is passed, and keep rich's return types.
+
+### Changed
+- `prompt` and `confirm` are `SharedConsolePrompt` objects wrapping rich's `Prompt` and `Confirm` instead of
+  instances of them; `ask` takes the same arguments.
+- Tested on Python 3.15, and with the oldest dependency versions allowed (`rich` 14.3.3, `typeguard` 4.5.1).
+
+
 ## [0.7.0] - 2026-12-22
 
 Importing `dumbo_utils.console` no longer configures the root logger; rich 15 is supported.
