@@ -291,6 +291,9 @@ class PrivateKey:
     default_help_msg: str = dataclasses.field(default="Invalid call to private method")
 
     def validate(self, key: object, name: str | None = None, help_msg: str | None = None):
+        if key is self:  # fast path for the right key
+            return
+
         # identity, not equality: a fresh PrivateKey() compares equal to this one
         def is_private_key(value):
             return value is self
@@ -300,7 +303,23 @@ class PrivateKey:
                  help_msg=help_msg if help_msg is not None else self.default_help_msg)
 
 
-@typeguard.typechecked
+def _type_name(value: object) -> str:
+    if value is None:
+        return "None"
+    cls = type(value)
+    return cls.__qualname__ if cls.__module__ == "builtins" else f"{cls.__module__}.{cls.__qualname__}"
+
+
+def _check_argument(name: str, value: object, expected: type) -> None:
+    """Raise typeguard's TypeCheckError, with its message, if `value` is not an instance of `expected`."""
+    if not isinstance(value, expected):
+        expected_name = expected.__qualname__ if expected.__module__ == "builtins" \
+            else f"{expected.__module__}.{expected.__qualname__}"
+        raise typeguard.TypeCheckError(f'argument "{name}" ({_type_name(value)}) is not an instance of {expected_name}')
+
+
+# Not @typeguard.typechecked, which made every call several times slower: the methods check their arguments
+# explicitly and raise typeguard.TypeCheckError like typeguard did.
 @functools.total_ordering
 @dataclasses.dataclass(frozen=True)
 class PositiveIntegerOrUnbounded:
@@ -314,8 +333,10 @@ class PositiveIntegerOrUnbounded:
 
     @staticmethod
     def of(value: int) -> "PositiveIntegerOrUnbounded":
-        validate("value", value, custom=_is_int)
-        validate("value", value, min_value=1)
+        _check_argument("value", value, int)
+        if not (_is_int(value) and value >= 1):  # bool is an int for typeguard, but not a valid value
+            validate("value", value, custom=_is_int)
+            validate("value", value, min_value=1)
         return PositiveIntegerOrUnbounded(value, key=PositiveIntegerOrUnbounded.__key)
 
     @staticmethod
@@ -345,6 +366,7 @@ class PositiveIntegerOrUnbounded:
         return f"PositiveIntegerOrUnbounded.of({self._value})"
 
     def __lt__(self, other: "PositiveIntegerOrUnbounded") -> bool:
+        _check_argument("other", other, PositiveIntegerOrUnbounded)
         if self._value is None:
             return False
         if other._value is None:
@@ -352,9 +374,16 @@ class PositiveIntegerOrUnbounded:
         return self._value < other._value
 
     def greater_than(self, value: int) -> bool:
+        _check_argument("value", value, int)
         return self._value is None or self._value > value
 
     def __add__(self, other: Union[int, "PositiveIntegerOrUnbounded"]) -> "PositiveIntegerOrUnbounded":
+        if not isinstance(other, (int, PositiveIntegerOrUnbounded)):
+            raise typeguard.TypeCheckError(
+                f'argument "other" ({_type_name(other)}) did not match any element in the union:\n'
+                f'  int: is not an instance of int\n'
+                f'  dumbo_utils.primitives.PositiveIntegerOrUnbounded: is not an instance of '
+                f'dumbo_utils.primitives.PositiveIntegerOrUnbounded')
         if isinstance(other, PositiveIntegerOrUnbounded):
             if other._value is None:
                 return PositiveIntegerOrUnbounded.of_unbounded()
@@ -363,5 +392,6 @@ class PositiveIntegerOrUnbounded:
             other_value = other
         if self._value is None:
             return PositiveIntegerOrUnbounded.of_unbounded()
-        validate("other", other_value, custom=_is_int)
+        if not _is_int(other_value):
+            validate("other", other_value, custom=_is_int)
         return PositiveIntegerOrUnbounded.of(self._value + other_value)

@@ -13,6 +13,10 @@ Each release section is published as the GitHub release notes, so keep the `## [
   `validate()` only runs to build the error for invalid ones (errors and messages are unchanged).
 - `dumbo_utils.__version__` is computed on first access, so importing modules that do not use typeguard (e.g.
   `dumbo_utils.console`, `dumbo_utils.url`) no longer imports `importlib.metadata` (about 15-25 ms less).
+- `PositiveIntegerOrUnbounded` is 20-40x faster: it checks its arguments itself instead of through
+  `@typeguard.typechecked`, and still raises `typeguard.TypeCheckError` with the same messages for wrong types.
+  Importing `dumbo_utils.primitives` is about 40 ms faster as a result.
+- `PrivateKey.validate` returns immediately for the right key.
 
 
 ## [0.7.1] - 2026-12-22

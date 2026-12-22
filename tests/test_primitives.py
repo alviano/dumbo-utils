@@ -312,3 +312,30 @@ def test_positive_integer_or_unbounded_unbounded_addition():
         [PositiveIntegerOrUnbounded.of(1), PositiveIntegerOrUnbounded.of(2), unbounded]
     assert PositiveIntegerOrUnbounded.of(2) > PositiveIntegerOrUnbounded.of(1)
     assert not unbounded < PositiveIntegerOrUnbounded.of_unbounded()
+
+
+@pytest.mark.parametrize("call, message", [
+    (lambda: PositiveIntegerOrUnbounded.of(5.0), 'argument "value" (float) is not an instance of int'),
+    (lambda: PositiveIntegerOrUnbounded.of(None), 'argument "value" (None) is not an instance of int'),
+    (lambda: PositiveIntegerOrUnbounded.of(1) < 5,
+     'argument "other" (int) is not an instance of dumbo_utils.primitives.PositiveIntegerOrUnbounded'),
+    (lambda: PositiveIntegerOrUnbounded.of(1) >= None,
+     'argument "other" (None) is not an instance of dumbo_utils.primitives.PositiveIntegerOrUnbounded'),
+    (lambda: PositiveIntegerOrUnbounded.of(1).greater_than("2"), 'argument "value" (str) is not an instance of int'),
+    (lambda: PositiveIntegerOrUnbounded.of(1) + 2.5,
+     ('argument "other" (float) did not match any element in the union:\n'
+     '  int: is not an instance of int\n'
+     '  dumbo_utils.primitives.PositiveIntegerOrUnbounded: is not an instance of '
+     'dumbo_utils.primitives.PositiveIntegerOrUnbounded')),
+    (lambda: PositiveIntegerOrUnbounded.of_unbounded() + "1",
+     'argument "other" (str) did not match any element in the union:'),
+    (lambda: PositiveIntegerOrUnbounded.of(1) < PrivateKey(),
+     ('argument "other" (dumbo_utils.primitives.PrivateKey) is not an instance of '
+     'dumbo_utils.primitives.PositiveIntegerOrUnbounded')),
+])
+def test_positive_integer_or_unbounded_wrong_types_raise_typeguard_error(call, message):
+    import typeguard
+
+    with pytest.raises(typeguard.TypeCheckError) as error:
+        call()
+    assert str(error.value).startswith(message)
