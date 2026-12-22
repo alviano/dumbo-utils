@@ -5,7 +5,7 @@ and when a comparison or a custom check raises an exception (the original except
 """
 import re
 from collections.abc import Callable, Iterable
-from typing import Any
+from typing import Any, NoReturn, cast
 
 import typeguard
 
@@ -38,7 +38,7 @@ def _normalize_custom(custom: CustomChecks) -> list[tuple[CustomCheck, str | Non
     if callable(custom):
         return [(custom, None)]
     if is_check_with_message(custom):
-        return [custom]
+        return [cast(tuple[CustomCheck, str], custom)]
     if isinstance(custom, (str, bytes)) or not isinstance(custom, Iterable):
         raise TypeError(f"custom must be a callable or a list of callables, not {type(custom).__name__}")
     result = []
@@ -52,7 +52,11 @@ def _normalize_custom(custom: CustomChecks) -> list[tuple[CustomCheck, str | Non
     return result
 
 
-def _builtin_checks_failure(value, *, equals, instance_of, subclass_of, is_in, contains, subset_of, superset_of,
+def _is_subclass(value: Any, classes: type | tuple[type, ...]) -> bool:
+    return isinstance(value, type) and issubclass(value, classes)
+
+
+def _builtin_checks_failure(value: Any, *, equals, instance_of, subclass_of, is_in, contains, subset_of, superset_of,
                             min_value, min_strict, max_value, max_strict, empty, length, min_len,
                             max_len) -> str | None:
     """Return a description of the first failed check, or None if all pass."""
@@ -60,7 +64,7 @@ def _builtin_checks_failure(value, *, equals, instance_of, subclass_of, is_in, c
         return f"x == {equals!r} does not hold for x={value!r}."
     if instance_of is not None and not isinstance(value, instance_of):
         return f"Value should be an instance of {instance_of!r}, found {type(value)!r}."
-    if subclass_of is not None and not (isinstance(value, type) and issubclass(value, subclass_of)):
+    if subclass_of is not None and not _is_subclass(value, subclass_of):
         return f"Value should be a subclass of {subclass_of!r}."
     if is_in is not None and value not in is_in:
         return f"x in {is_in!r} does not hold for x={value!r}."
@@ -129,7 +133,7 @@ def validate(
         raise TypeError(f"error_type must be a subclass of ValidationError, not {error_type!r}")
     error_class = error_type or ValidationError
 
-    def fail(details: str, message: str | None = help_msg, cause: BaseException | None = None):
+    def fail(details: str, message: str | None = help_msg, cause: BaseException | None = None) -> NoReturn:
         if message is not None:
             try:
                 message = message.format(var_name=name, var_value=value, **kw_context_args)

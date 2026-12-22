@@ -23,14 +23,13 @@ See [CHANGELOG.md](https://github.com/alviano/dumbo-utils/blob/main/CHANGELOG.md
 
 ### Bounded integers
 
-`@bounded_integer` turns a class into a frozen, ordered dataclass with a single `value` field, validated against the given bounds.
+Subclass `BoundedInteger` with the bounds as class keywords to get an immutable, ordered value object with a single `value` field. Type checkers (pyright, mypy, PyCharm) understand these classes: they flag `Percentage(5.5)` or `Percentage(1) + 0.5` before the code runs.
 
 ```python
-from dumbo_utils.primitives import bounded_integer
+from dumbo_utils.primitives import BoundedInteger
 
 
-@bounded_integer(min_value=0, max_value=100)
-class Percentage:
+class Percentage(BoundedInteger, min_value=0, max_value=100):
     pass
 
 
@@ -62,36 +61,44 @@ except TypeError:
     pass
 ```
 
-Add your own checks with `__post_init__`; they run after the bounds check.
+Add your own checks with `__post_init__`; they run after the inherited checks, so there is no need to call `super().__post_init__()`. Subclasses inherit the bounds, or narrow them.
 
 ```python
-from dumbo_utils.primitives import bounded_integer
+from dumbo_utils.primitives import BoundedInteger
 from dumbo_utils.validation import validate
 
 
-@bounded_integer(min_value=0, max_value=100)
-class EvenPercentage:
+class Percentage(BoundedInteger, min_value=0, max_value=100):
+    pass
+
+
+class EvenPercentage(Percentage):
     def __post_init__(self):
         validate("value", self.value % 2, equals=0)
 
 
+class SmallEvenPercentage(EvenPercentage, max_value=10):
+    pass
+
+
 EvenPercentage(42)
-try:
-    EvenPercentage(43)
-except ValueError:
-    pass  # odd
+SmallEvenPercentage(8)
+for invalid in [lambda: EvenPercentage(43), lambda: SmallEvenPercentage(12)]:
+    try:
+        invalid()
+    except ValueError:
+        pass
 ```
 
 ### Bounded strings
 
-`@bounded_string` works the same way for strings, with length bounds and an optional regex that must match the whole string.
+`BoundedString` works the same way for strings, with length bounds and an optional regex that must match the whole string.
 
 ```python
-from dumbo_utils.primitives import bounded_string
+from dumbo_utils.primitives import BoundedString
 
 
-@bounded_string(min_length=1, max_length=32, pattern=r"[a-z][a-z0-9_]*")
-class Identifier:
+class Identifier(BoundedString, min_length=1, max_length=32, pattern=r"[a-z][a-z0-9_]*"):
     pass
 
 
@@ -106,6 +113,23 @@ for invalid in ["", "1abc", "MyVar", "a" * 33]:
         Identifier(invalid)
     except ValueError:
         pass
+```
+
+### Decorators
+
+The decorators `@bounded_integer` and `@bounded_string` are kept for compatibility: they turn the decorated class into a subclass of `BoundedInteger` or `BoundedString`, with the same behavior. Type checkers cannot see through them, so prefer subclassing in new code.
+
+```python
+from dumbo_utils.primitives import BoundedInteger, bounded_integer
+
+
+@bounded_integer(min_value=0, max_value=100)
+class Percentage:
+    pass
+
+
+assert issubclass(Percentage, BoundedInteger)
+assert Percentage(42) + 8 == Percentage(50)
 ```
 
 ### Private constructors

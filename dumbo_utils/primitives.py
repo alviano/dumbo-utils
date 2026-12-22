@@ -1,8 +1,10 @@
 import dataclasses
 import functools
 import operator
+import types
+from collections.abc import Callable
 from dataclasses import InitVar
-from typing import Optional, Union
+from typing import Any, ClassVar, Optional, Self, Union
 
 import typeguard
 
@@ -23,135 +25,255 @@ def _validate_type(value, type_check) -> None:
     validate('value', value, custom=type_check, enforce_not_none=False)
 
 
-def _arithmetic(cls):
-    for attribute in ('__add__', '__radd__', '__sub__', '__rsub__', '__mul__', '__rmul__', '__neg__'):
-        validate(cls.__name__, hasattr(cls, attribute), equals=False)
+def _frozen_setattr(self, name: str, value: Any) -> None:
+    raise dataclasses.FrozenInstanceError(f"cannot assign to field {name!r}")
 
-    def operand(other):
-        if type(other) is cls:
-            return other.value
-        if _is_int(other):
-            return other
-        return NotImplemented
 
-    def binary(op, reflected=False):
-        def method(self, other):
-            other_value = operand(other)
-            if other_value is NotImplemented:
-                return NotImplemented
-            return cls(op(other_value, self.value) if reflected else op(self.value, other_value))
-        return method
+def _frozen_delattr(self, name: str) -> None:
+    raise dataclasses.FrozenInstanceError(f"cannot delete field {name!r}")
 
-    setattr(cls, '__add__', binary(operator.add))
-    setattr(cls, '__radd__', binary(operator.add, reflected=True))
-    setattr(cls, '__sub__', binary(operator.sub))
-    setattr(cls, '__rsub__', binary(operator.sub, reflected=True))
-    setattr(cls, '__mul__', binary(operator.mul))
-    setattr(cls, '__rmul__', binary(operator.mul, reflected=True))
-    setattr(cls, '__neg__', lambda self: self * -1)
+
+def _chain_post_init(cls: type) -> None:
+    """Make a __post_init__ defined in `cls` run after the inherited checks, so subclasses only add checks."""
+    own_post_init = cls.__dict__.get('__post_init__')
+    if own_post_init is None:
+        return
+    inherited_post_init = next(klass.__dict__['__post_init__'] for klass in cls.__mro__[1:]
+                               if '__post_init__' in klass.__dict__)
+
+    @functools.wraps(own_post_init)
+    def post_init(self):
+        inherited_post_init(self)
+        own_post_init(self)
+
+    setattr(cls, '__post_init__', post_init)
+
+
+def _require_subclass(cls: type, root: type) -> None:
+    if cls is root:
+        raise TypeError(f"{root.__name__} cannot be instantiated directly: subclass it, "
+                        f"e.g. class Percentage({root.__name__}, ...)")
+
+
+@dataclasses.dataclass(frozen=True, order=True)
+class BoundedInteger:
+    """An immutable int between bounds, set when subclassing:
+
+        class Percentage(BoundedInteger, min_value=0, max_value=100):
+            pass
+
+    A subclass may omit the bounds to inherit them. A `__post_init__` defined in a subclass runs after the
+    inherited checks (no need to call `super().__post_init__()`). Invalid values raise `ValueError`;
+    arithmetic accepts ints and instances of the same class, and raises `TypeError` for other operands.
+    """
+    value: int
+
+    _min_value: ClassVar[int]
+    _max_value: ClassVar[int]
+
+    def __init_subclass__(cls, *, min_value: int | None = None, max_value: int | None = None) -> None:
+        super().__init_subclass__()
+        if min_value is None:
+            min_value = getattr(cls, '_min_value', None)
+        if max_value is None:
+            max_value = getattr(cls, '_max_value', None)
+        if min_value is None or max_value is None:
+            raise TypeError(f"{cls.__name__} needs bounds: class {cls.__name__}(BoundedInteger, "
+                            f"min_value=..., max_value=...)")
+        validate('min_value', min_value, custom=_is_int)
+        validate('max_value', max_value, custom=_is_int)
+        validate('min_value', min_value, max_value=max_value)
+        cls._min_value = min_value
+        cls._max_value = max_value
+        _chain_post_init(cls)
+
+    def __new__(cls, *args: Any, **kwargs: Any) -> Self:
+        _require_subclass(cls, BoundedInteger)
+        return super().__new__(cls)
+
+    def __post_init__(self) -> None:
+        _validate_type(self.value, _is_int)
+        validate('value', self.value, min_value=self._min_value, max_value=self._max_value)
+
+    @classmethod
+    def min_value(cls) -> int:
+        return cls._min_value
+
+    @classmethod
+    def max_value(cls) -> int:
+        return cls._max_value
+
+    @classmethod
+    def parse(cls, value: str | int) -> Self:
+        """Build an instance from an int, or from a string holding an int (floats are rejected, not truncated)."""
+        return cls(int(value) if isinstance(value, str) else value)
+
+    of = parse
+
+    def toJSON(self) -> int:
+        return self.value
+
+    def __int__(self) -> int:
+        return self.value
+
+    def __str__(self) -> str:
+        return str(self.value)
+
+    def __format__(self, format_spec: str) -> str:
+        return format(self.value, format_spec)
+
+    def _operand(self, other: object) -> int | None:
+        if type(other) is type(self):
+            return other.value  # type: ignore[attr-defined]
+        return other if _is_int(other) else None  # type: ignore[return-value]
+
+    def _binary(self, op: Callable[[int, int], int], other: object, reflected: bool = False) -> Any:
+        other_value = self._operand(other)
+        if other_value is None:
+            return NotImplemented
+        return type(self)(op(other_value, self.value) if reflected else op(self.value, other_value))
+
+    def __add__(self, other: Self | int) -> Self:
+        return self._binary(operator.add, other)
+
+    def __radd__(self, other: int) -> Self:
+        return self._binary(operator.add, other, reflected=True)
+
+    def __sub__(self, other: Self | int) -> Self:
+        return self._binary(operator.sub, other)
+
+    def __rsub__(self, other: int) -> Self:
+        return self._binary(operator.sub, other, reflected=True)
+
+    def __mul__(self, other: Self | int) -> Self:
+        return self._binary(operator.mul, other)
+
+    def __rmul__(self, other: int) -> Self:
+        return self._binary(operator.mul, other, reflected=True)
+
+    def __neg__(self) -> Self:
+        return self * -1
+
+
+@dataclasses.dataclass(frozen=True, order=True)
+class BoundedString:
+    """An immutable str with length bounds and an optional regex (matching the whole string), set when subclassing:
+
+        class Identifier(BoundedString, min_length=1, max_length=32, pattern=r"[a-z_][a-z0-9_]*"):
+            pass
+
+    A subclass may omit the bounds and the pattern to inherit them. A `__post_init__` defined in a subclass runs
+    after the inherited checks. Invalid values raise `ValueError`.
+    """
+    value: str
+
+    _min_length: ClassVar[int]
+    _max_length: ClassVar[int]
+    _pattern: ClassVar[str]
+    _pattern_check: ClassVar[Callable[[object], bool]]
+
+    def __init_subclass__(cls, *, min_length: int | None = None, max_length: int | None = None,
+                          pattern: str | None = None) -> None:
+        super().__init_subclass__()
+        if min_length is None:
+            min_length = getattr(cls, '_min_length', None)
+        if max_length is None:
+            max_length = getattr(cls, '_max_length', None)
+        the_pattern: str = pattern if pattern is not None else getattr(cls, '_pattern', r'.*')
+        if min_length is None or max_length is None:
+            raise TypeError(f"{cls.__name__} needs bounds: class {cls.__name__}(BoundedString, "
+                            f"min_length=..., max_length=...)")
+        validate('min_length', min_length, custom=_is_int)
+        validate('max_length', max_length, custom=_is_int)
+        validate('min_length', min_length, min_value=0, max_value=max_length)
+        validate('pattern', the_pattern, custom=_is_str)
+        cls._min_length = min_length
+        cls._max_length = max_length
+        cls._pattern = the_pattern
+        cls._pattern_check = staticmethod(validation.pattern(the_pattern))  # type: ignore[assignment]
+        _chain_post_init(cls)
+
+    def __new__(cls, *args: Any, **kwargs: Any) -> Self:
+        _require_subclass(cls, BoundedString)
+        return super().__new__(cls)
+
+    def __post_init__(self) -> None:
+        _validate_type(self.value, _is_str)
+        validate('value', self.value, min_len=self._min_length, max_len=self._max_length,
+                 custom=self._pattern_check)
+
+    @classmethod
+    def min_length(cls) -> int:
+        return cls._min_length
+
+    @classmethod
+    def max_length(cls) -> int:
+        return cls._max_length
+
+    @classmethod
+    def pattern(cls) -> str:
+        return cls._pattern
+
+    @classmethod
+    def parse(cls, value: str) -> Self:
+        return cls(value)
+
+    of = parse
+
+    def toJSON(self) -> str:
+        return self.value
+
+    def __str__(self) -> str:
+        return self.value
+
+    def __len__(self) -> int:
+        return len(self.value)
+
+    @property
+    def length(self) -> int:
+        return len(self.value)
+
+
+for _cls in (BoundedInteger, BoundedString):
+    # dataclass(frozen=True) only blocks fields on subclasses; block every attribute, as the decorators did
+    _cls.__setattr__ = _frozen_setattr  # type: ignore[method-assign, assignment]
+    _cls.__delattr__ = _frozen_delattr  # type: ignore[method-assign, assignment]
+
+
+def _subclass_from_decorated(cls: type, base: type, reserved: list[str], **class_kwargs: Any) -> Any:
+    validate_does_not_have_attributes(cls, reserved, and_annotations=True)
+    namespace = {key: value for key, value in cls.__dict__.items()
+                 if key not in ('__dict__', '__weakref__') and not key.startswith('__annotat')}
+    bases = tuple(klass for klass in cls.__bases__ if klass is not object)
+    return types.new_class(cls.__name__, (base, *bases), class_kwargs, lambda ns: ns.update(namespace))
 
 
 @typeguard.typechecked
 def bounded_integer(min_value: int, max_value: int):
+    """Decorator form of `BoundedInteger`, kept for compatibility. Prefer subclassing, which type checkers
+    understand: `class Percentage(BoundedInteger, min_value=0, max_value=100)`."""
     validate('min_value', min_value, max_value=max_value)
 
     def decorator(cls):
-        validate_does_not_have_attributes(cls, [
-            '__int__',
-            'min_value',
-            'max_value',
-            'parse',
-            'of',
-            'toJSON',
-        ], and_annotations=True)
-
-        cls.__annotations__ = {'value': int}
-
-        if getattr(cls, '__str__') == getattr(object, '__str__'):
-            setattr(cls, '__str__', lambda self: str(self.value))
-        if getattr(cls, '__format__') == getattr(object, '__format__'):
-            setattr(cls, '__format__', lambda self, format_spec: self.value.__format__(format_spec))
-
-        def of(value):
-            # strings are parsed; anything else must already be an int (no silent truncation of floats)
-            return cls(int(value) if isinstance(value, str) else value)
-
-        setattr(cls, '__int__', lambda self: self.value)
-        setattr(cls, 'min_value', staticmethod(lambda: min_value))
-        setattr(cls, 'max_value', staticmethod(lambda: max_value))
-        setattr(cls, 'parse', staticmethod(of))
-        setattr(cls, 'of', staticmethod(of))
-
-        def validate_value(self):
-            _validate_type(self.value, _is_int)
-            validate('value', self.value, min_value=self.min_value(), max_value=self.max_value())
-
-        if hasattr(cls, '__post_init__'):
-            fun = getattr(cls, '__post_init__')
-
-            def post_init(self):
-                validate_value(self)
-                fun(self)
-        else:
-            post_init = validate_value
-
-        setattr(cls, '__post_init__', post_init)
-        setattr(cls, 'toJSON', lambda self: self.value)
-
-        _arithmetic(cls)
-
-        return dataclasses.dataclass(frozen=True, order=True)(cls)
+        return _subclass_from_decorated(cls, BoundedInteger, [
+            '__int__', 'min_value', 'max_value', 'parse', 'of', 'toJSON',
+            '__add__', '__radd__', '__sub__', '__rsub__', '__mul__', '__rmul__', '__neg__',
+        ], min_value=min_value, max_value=max_value)
 
     return decorator
 
 
 @typeguard.typechecked
 def bounded_string(min_length: int, max_length: int, pattern: str = r'.*'):
+    """Decorator form of `BoundedString`, kept for compatibility. Prefer subclassing, which type checkers
+    understand: `class Identifier(BoundedString, min_length=1, max_length=32)`."""
     validate('min_length', min_length, min_value=0, max_value=max_length)
     validate('max_length', max_length, min_value=min_length)
 
     def decorator(cls):
-        validate_does_not_have_attributes(cls, [
-            'min_length',
-            'max_length',
-            'pattern',
-            'parse',
-            'of',
-            'toJSON',
-            '__len__',
-            'length',
-        ], and_annotations=True)
-
-        cls.__annotations__ = {'value': str}
-
-        if getattr(cls, '__str__') == getattr(object, '__str__'):
-            setattr(cls, '__str__', lambda self: self.value)
-
-        setattr(cls, 'min_length', staticmethod(lambda: min_length))
-        setattr(cls, 'max_length', staticmethod(lambda: max_length))
-        setattr(cls, 'pattern', staticmethod(lambda: pattern))
-        setattr(cls, 'parse', staticmethod(lambda s: cls(s)))
-        setattr(cls, 'of', staticmethod(lambda s: cls(s)))
-        setattr(cls, 'toJSON', lambda self: self.value)
-        setattr(cls, '__len__', lambda self: len(self.value))
-        setattr(cls, 'length', property(lambda self: len(self.value)))
-
-        def validate_value(self):
-            _validate_type(self.value, _is_str)
-            validate('value', self.value, min_len=self.min_length(), max_len=self.max_length(),
-                     custom=validation.pattern(pattern))
-
-        if hasattr(cls, '__post_init__'):
-            fun = getattr(cls, '__post_init__')
-
-            def post_init(self):
-                validate_value(self)
-                fun(self)
-        else:
-            post_init = validate_value
-        setattr(cls, '__post_init__', post_init)
-
-        return dataclasses.dataclass(frozen=True, order=True)(cls)
+        return _subclass_from_decorated(cls, BoundedString, [
+            'min_length', 'max_length', 'pattern', 'parse', 'of', 'toJSON', '__len__', 'length',
+        ], min_length=min_length, max_length=max_length, pattern=pattern)
 
     return decorator
 
@@ -161,7 +283,7 @@ class PrivateKey:
     default_name: str = dataclasses.field(default="key")
     default_help_msg: str = dataclasses.field(default="Invalid call to private method")
 
-    def validate(self, key: "PrivateKey", name: Optional[str] = None, help_msg: Optional[str] = None):
+    def validate(self, key: object, name: Optional[str] = None, help_msg: Optional[str] = None):
         # identity, not equality: a fresh PrivateKey() compares equal to this one
         def is_private_key(value):
             return value is self

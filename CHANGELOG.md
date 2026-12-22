@@ -8,8 +8,9 @@ Each release section is published as the GitHub release notes, so keep the `## [
 
 ## [0.6.0] - Unreleased
 
-valid8 is no longer a dependency: `dumbo_utils.validation.validate` is now implemented in this package, and every
-validation error raised by dumbo-utils is a `ValueError`.
+Bounded types are now classes that type checkers understand: `class Percentage(BoundedInteger, min_value=0,
+max_value=100)`; the decorators still work. valid8 is no longer a dependency: `dumbo_utils.validation.validate` is now
+implemented in this package, and every validation error raised by dumbo-utils is a `ValueError`.
 
 ### Migrating from 0.5
 
@@ -27,9 +28,24 @@ Search your code for these patterns. Each one may need a change; code not covere
 | `PrivateKey()` passed as the key to a private constructor | keys are compared by identity, so a fresh `PrivateKey()` is rejected (this only ever worked because of a bug) | use the factory methods of the class |
 | classes decorated with `@bounded_string` that define `length` | `length` is reserved, like `parse` and `of` | rename the attribute |
 | `log(level, lambda: (msg, "text"))` with a string as `args` | `args` must be a tuple or list | `(msg, ("text",))` |
+| code that relies on `@bounded_integer` / `@bounded_string` returning the same class object it decorates, e.g. another decorator listed *below* it that registers the class, or attributes set on the class inside its body that refer to it | the decorators now return a new class, a subclass of `BoundedInteger` / `BoundedString` with the body of the decorated class | list such decorators *above* the bounded decorator, or switch to subclassing |
 | `from valid8 import ...` in your own code | dumbo-utils no longer installs valid8 | add `valid8` to your own dependencies, or switch to `dumbo_utils.validation` |
 
+Optional: replace `@bounded_integer(min_value=a, max_value=b)` on `class Foo:` with
+`class Foo(BoundedInteger, min_value=a, max_value=b):` (likewise `@bounded_string(...)` with `BoundedString`) so that
+type checkers understand the class. Behavior is the same.
+
+### Added
+- `BoundedInteger` and `BoundedString` base classes, configured with class keywords (`min_value` / `max_value`,
+  `min_length` / `max_length` / `pattern`). Type checkers understand their constructor, methods and arithmetic, and
+  catch wrong argument types, mixed classes and misspelled class keywords.
+- Subclasses of bounded classes inherit the bounds or narrow them, and each level's `__post_init__` adds checks
+  after the inherited ones.
+- `py.typed` marker, so type checkers use the type hints of dumbo-utils in dependent projects.
+
 ### Changed
+- `@bounded_integer` and `@bounded_string` return a subclass of `BoundedInteger` / `BoundedString` built from the
+  decorated class; instances are also instances of the base class.
 - `dumbo_utils.validation.validate` replaces valid8's `validate` and accepts the same keywords: `equals`, `is_in`,
   `contains`, `subset_of`, `superset_of`, `instance_of`, `subclass_of`, `min_value` / `max_value` (with
   `min_strict` / `max_strict`), `length`, `min_len`, `max_len`, `empty`, `custom`, `enforce_not_none`, `error_type`
