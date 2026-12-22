@@ -20,7 +20,7 @@ Changelog = "https://github.com/alviano/dumbo-utils/blob/main/CHANGELOG.md"
 packages = [{include = "dumbo_utils"}]
 
 [tool.poetry.group.dev.dependencies]
-coverage = "^7.1.0"
+coverage = "^7.18.0"
 pytest = "^9.0.2"
 ruff = "^0.17.8"
 
