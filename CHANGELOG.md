@@ -6,6 +6,36 @@ version is 0, a minor bump (0.5 → 0.6) may break compatibility.
 Each release section is published as the GitHub release notes, so keep the `## [x.y.z] - YYYY-MM-DD` headings.
 
 
+## [0.7.0] - Unreleased
+
+Importing `dumbo_utils.console` no longer configures the root logger; rich 15 is supported.
+
+### Migrating from 0.6
+
+| Search for | Why it breaks | Change it to |
+|---|---|---|
+| `import dumbo_utils.console` / `from dumbo_utils.console import ...` in a program that relies on it to print `logging.info(...)`, `logging.warning(...)` or `dumbo_utils.logging.log(...)` messages through rich | the import no longer calls `logging.basicConfig`; root logging falls back to Python's defaults | call `dumbo_utils.console.setup_logging()` once at startup (pass a level to also set the root level) |
+| handlers attached to the root logger expecting messages of `dumbo_utils.console.log` | `log` has its own rich handler and no longer propagates to the root logger | add the handlers to `logging.getLogger("rich")`, or set `log.propagate = True` |
+| `repr()` of `PositiveIntegerOrUnbounded`, or its field `_PositiveIntegerOrUnbounded__value` | the field is now `_value`, and the repr is `PositiveIntegerOrUnbounded.of(3)` / `PositiveIntegerOrUnbounded.of_unbounded()` | use `int_value`, `is_int` and `is_unbounded` |
+| a `PrivateKey` stored in a dataclass as `__key: Final = PrivateKey()` (the pattern shown in the 0.6 README) | an annotated attribute other than `ClassVar` is a dataclass field, so callers can pass a forged key through `__init__` | `__key: ClassVar[PrivateKey] = PrivateKey()`, or no annotation |
+
+### Added
+- `dumbo_utils.console.setup_logging(level=None, *, force=False)`, to send root logging through rich.
+- `dumbo_utils.url.decompress_object_from_url`, the inverse of `compress_object_for_url`.
+- `dumbo_utils.__version__`.
+- `License-Expression: Apache-2.0` in the package metadata.
+
+### Changed
+- Importing `dumbo_utils.console` no longer changes the root logger; `log` prints through its own rich handler.
+- `rich` 15 is allowed (`rich>=14.3.3,<16`).
+- `PositiveIntegerOrUnbounded` stores its value in `_value`, has a readable repr, and its `int_value` of an
+  unbounded value raises `ValueError` saying so.
+- `pyproject.toml` uses the standard `[project]` table.
+
+### Fixed
+- The `PrivateKey` example in the README stored the key in a dataclass field, which let callers bypass it.
+
+
 ## [0.6.0] - 2026-12-22
 
 Bounded types are now classes that type checkers understand: `class Percentage(BoundedInteger, min_value=0,
