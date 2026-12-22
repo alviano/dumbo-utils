@@ -8,3 +8,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # dumbo-utils is a library: keep the dependency ranges in pyproject.toml, and only update poetry.lock,
+    # unless a new version falls outside the range
+    versioning-strategy: increase-if-necessary
