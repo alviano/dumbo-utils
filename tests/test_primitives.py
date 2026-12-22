@@ -278,3 +278,32 @@ def test_positive_integer_or_unbounded_rejects_bool():
         PositiveIntegerOrUnbounded.of(True)
     with pytest.raises(ValueError):
         PositiveIntegerOrUnbounded.of(1) + True
+
+
+def test_positive_integer_or_unbounded_str_and_repr():
+    assert str(PositiveIntegerOrUnbounded.of(3)) == "3"
+    assert str(PositiveIntegerOrUnbounded.of_unbounded()) == "unbounded"
+    assert repr(PositiveIntegerOrUnbounded.of(3)) == "PositiveIntegerOrUnbounded.of(3)"
+    assert repr(PositiveIntegerOrUnbounded.of_unbounded()) == "PositiveIntegerOrUnbounded.of_unbounded()"
+
+
+def test_positive_integer_or_unbounded_greater_than():
+    assert PositiveIntegerOrUnbounded.of(3).greater_than(2)
+    assert not PositiveIntegerOrUnbounded.of(3).greater_than(3)
+    assert PositiveIntegerOrUnbounded.of_unbounded().greater_than(10**100)
+
+
+def test_positive_integer_or_unbounded_int_value_of_unbounded():
+    with pytest.raises(ValueError, match="unbounded"):
+        _ = PositiveIntegerOrUnbounded.of_unbounded().int_value
+
+
+def test_positive_integer_or_unbounded_unbounded_addition():
+    unbounded = PositiveIntegerOrUnbounded.of_unbounded()
+    assert unbounded + 1 == unbounded
+    assert unbounded + PositiveIntegerOrUnbounded.of(1) == unbounded
+    assert unbounded + unbounded == unbounded
+    assert sorted([unbounded, PositiveIntegerOrUnbounded.of(2), PositiveIntegerOrUnbounded.of(1)]) == \
+        [PositiveIntegerOrUnbounded.of(1), PositiveIntegerOrUnbounded.of(2), unbounded]
+    assert PositiveIntegerOrUnbounded.of(2) > PositiveIntegerOrUnbounded.of(1)
+    assert not unbounded < PositiveIntegerOrUnbounded.of_unbounded()

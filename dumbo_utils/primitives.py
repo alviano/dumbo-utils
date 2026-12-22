@@ -9,7 +9,7 @@ from typing import Any, ClassVar, Self, Union
 import typeguard
 
 from dumbo_utils import validation
-from dumbo_utils.validation import validate, validate_does_not_have_attributes
+from dumbo_utils.validation import ValidationError, validate, validate_does_not_have_attributes
 
 
 def _is_int(value) -> bool:
@@ -297,7 +297,7 @@ class PrivateKey:
 @functools.total_ordering
 @dataclasses.dataclass(frozen=True)
 class PositiveIntegerOrUnbounded:
-    __value: int | None
+    _value: int | None
 
     key: InitVar[PrivateKey]
     __key = PrivateKey()
@@ -309,8 +309,7 @@ class PositiveIntegerOrUnbounded:
     def of(value: int) -> "PositiveIntegerOrUnbounded":
         validate("value", value, custom=_is_int)
         validate("value", value, min_value=1)
-        res = PositiveIntegerOrUnbounded(value, key=PositiveIntegerOrUnbounded.__key)
-        return res
+        return PositiveIntegerOrUnbounded(value, key=PositiveIntegerOrUnbounded.__key)
 
     @staticmethod
     def of_unbounded() -> "PositiveIntegerOrUnbounded":
@@ -318,33 +317,44 @@ class PositiveIntegerOrUnbounded:
 
     @property
     def int_value(self) -> int:
-        validate("value", self.is_int, equals=True)
-        return self.__value
+        if self._value is None:
+            raise ValidationError("value", self, "The value is unbounded.")
+        return self._value
 
     @property
     def is_int(self) -> bool:
-        return self.__value is not None
+        return self._value is not None
 
     @property
     def is_unbounded(self) -> bool:
-        return self.__value is None
+        return self._value is None
 
     def __str__(self):
-        return f"{self.__value}" if self.is_int else "unbounded"
+        return f"{self._value}" if self._value is not None else "unbounded"
+
+    def __repr__(self):
+        if self._value is None:
+            return "PositiveIntegerOrUnbounded.of_unbounded()"
+        return f"PositiveIntegerOrUnbounded.of({self._value})"
 
     def __lt__(self, other: "PositiveIntegerOrUnbounded") -> bool:
-        if self.is_unbounded:
+        if self._value is None:
             return False
-        if other.is_unbounded:
+        if other._value is None:
             return True
-        return self.__value < other.__value
+        return self._value < other._value
 
     def greater_than(self, value: int) -> bool:
-        return self.is_unbounded or self.__value > value
+        return self._value is None or self._value > value
 
     def __add__(self, other: Union[int, "PositiveIntegerOrUnbounded"]) -> "PositiveIntegerOrUnbounded":
-        if self.is_unbounded or (type(other) is PositiveIntegerOrUnbounded and other.is_unbounded):
+        if isinstance(other, PositiveIntegerOrUnbounded):
+            if other._value is None:
+                return PositiveIntegerOrUnbounded.of_unbounded()
+            other_value = other._value
+        else:
+            other_value = other
+        if self._value is None:
             return PositiveIntegerOrUnbounded.of_unbounded()
-        other_value = other.__value if type(other) is PositiveIntegerOrUnbounded else other
         validate("other", other_value, custom=_is_int)
-        return PositiveIntegerOrUnbounded.of(self.__value + other_value)
+        return PositiveIntegerOrUnbounded.of(self._value + other_value)
