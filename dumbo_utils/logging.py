@@ -4,7 +4,7 @@ import logging
 
 
 def log(level, func):
-    if level >= logging.root.level:
+    if logging.root.isEnabledFor(level):
         data = func()
         args, kwargs = (), {}
         if type(data) is str:
@@ -21,8 +21,8 @@ def log(level, func):
                 raise ValueError(f"func must return (msg, args) or (msg, args, kwargs), not {len(data)} items")
         if type(msg) is not str:
             raise TypeError(f"msg must be a str, not {type(msg).__name__}")
-        if not isinstance(args, Iterable):
-            raise TypeError(f"args must be iterable, not {type(args).__name__}")
+        if isinstance(args, (str, bytes)) or not isinstance(args, Iterable):
+            raise TypeError(f"args must be a tuple or list, not {type(args).__name__}")
         if not isinstance(kwargs, dict):
             raise TypeError(f"kwargs must be a dict, not {type(kwargs).__name__}")
         logging.log(level, msg, *args, **kwargs)

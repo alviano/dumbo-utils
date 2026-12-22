@@ -185,3 +185,93 @@ def test_bounded_integer_neg_out_of_bounds():
     assert -Foo(0) == Foo(0)
     with pytest.raises(ValueError):
         -Foo(1)
+
+
+@bounded_integer(min_value=0, max_value=100)
+class Percentage:
+    ...
+
+
+@bounded_integer(min_value=0, max_value=100)
+class OtherPercentage:
+    ...
+
+
+@bounded_string(min_length=0, max_length=10)
+class ShortName:
+    ...
+
+
+@bounded_string(min_length=0, max_length=10, pattern=r"[a-z]*")
+class LowerName:
+    ...
+
+
+@pytest.mark.parametrize("value", [5.5, 5.0, "5", True, None, [5]])
+def test_bounded_integer_rejects_non_int_values(value):
+    with pytest.raises(ValueError):
+        Percentage(value)
+
+
+@pytest.mark.parametrize("value", [123, None, b"abc", ["a"]])
+def test_bounded_string_rejects_non_str_values(value):
+    with pytest.raises(ValueError):
+        ShortName(value)
+    with pytest.raises(ValueError):
+        LowerName(value)
+
+
+def test_bounded_integer_accepts_int_subclasses_other_than_bool():
+    class MyInt(int):
+        ...
+
+    assert Percentage(MyInt(5)).value == 5
+
+
+@pytest.mark.parametrize("operation", [
+    lambda: Percentage(10) * 0.5,
+    lambda: 0.5 * Percentage(10),
+    lambda: Percentage(10) + 1.0,
+    lambda: Percentage(1) + OtherPercentage(1),
+    lambda: OtherPercentage(1) - Percentage(1),
+    lambda: Percentage(1) + "a",
+    lambda: Percentage(1) + True,
+])
+def test_bounded_integer_unsupported_operands(operation):
+    with pytest.raises(TypeError, match="unsupported operand"):
+        operation()
+
+
+def test_bounded_integer_of_and_parse():
+    assert Percentage.of(7) == Percentage(7)
+    assert Percentage.of("7") == Percentage(7)
+    assert Percentage.parse("7") == Percentage(7)
+    for value in [2.7, 2.0, True]:
+        with pytest.raises(ValueError):
+            Percentage.of(value)
+    with pytest.raises(ValueError):
+        Percentage.parse("2.7")
+
+
+def test_bounded_integer_keeps_user_format():
+    @bounded_integer(min_value=0, max_value=10)
+    class Foo:
+        def __format__(self, format_spec):
+            return "custom"
+
+    assert f"{Foo(1)}" == "custom"
+    assert f"{Percentage(7):03d}" == "007"
+
+
+def test_bounded_string_rejects_user_length():
+    with pytest.raises(ValueError):
+        @bounded_string(min_length=0, max_length=10)
+        class Foo:
+            length = "mine"
+
+
+def test_positive_integer_or_unbounded_rejects_bool():
+    with pytest.raises(ValueError):
+        PositiveIntegerOrUnbounded.of(True)
+    with pytest.raises(ValueError):
+        PositiveIntegerOrUnbounded.of(1) + True

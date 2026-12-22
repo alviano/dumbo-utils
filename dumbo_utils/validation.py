@@ -9,14 +9,15 @@ ValidationError = valid8.ValidationError
 
 
 @typeguard.typechecked
-def pattern(regex: str) -> Callable[[str], bool]:
+def pattern(regex: str) -> Callable[[object], bool]:
     if regex == '.*':
-        return lambda value: True
+        def res(value):
+            return isinstance(value, str)
+    else:
+        r = re.compile(regex)
 
-    r = re.compile(regex)
-
-    def res(value):
-        return bool(r.fullmatch(value))
+        def res(value):
+            return isinstance(value, str) and bool(r.fullmatch(value))
 
     res.__name__ = f'pattern({regex})'
     return res

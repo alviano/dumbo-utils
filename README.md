@@ -46,10 +46,18 @@ assert 8 + p == Percentage(50)
 assert p - Percentage(2) == Percentage(40)
 assert 2 * p == Percentage(84)
 
+# invalid values raise ValueError: out of bounds, not an int (floats, bools, None, ...)
+for invalid in [101, -1, 5.5, True, None]:
+    try:
+        Percentage(invalid)
+    except ValueError:
+        pass
+
+# operands other than ints and the same class raise TypeError
 try:
-    Percentage(101)
-except ValueError:
-    pass  # out of bounds
+    p * 0.5
+except TypeError:
+    pass
 ```
 
 Add your own checks with `__post_init__`; they run after the bounds check.
@@ -151,7 +159,7 @@ assert no_limit.greater_than(1_000_000)
 
 ### Validation
 
-`validate` and `ValidationError` come from [valid8](https://smarie.github.io/python-valid8/); `ValidationError` is a subclass of `ValueError`. `pattern` builds a validator from a regex that must match the whole string.
+`validate` and `ValidationError` come from [valid8](https://smarie.github.io/python-valid8/). `ValidationError` is usually a subclass of `ValueError`, but valid8 makes it a `TypeError` when the value is `None` or when a check raises an exception. To reject `None` with a `ValueError`, pass `enforce_not_none=False` and use a check that returns `False` for `None`, as `pattern` does (it returns `False` for anything that is not a string). `pattern` builds a validator from a regex that must match the whole string.
 
 ```python
 from dumbo_utils.validation import ValidationError, pattern, validate

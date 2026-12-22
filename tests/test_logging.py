@@ -53,3 +53,21 @@ def test_dlog(caplog):
 def test_log_invalid_input(data, error):
     with pytest.raises(error):
         log(logging.INFO, lambda: data)
+
+
+@pytest.mark.parametrize("args", ["ab", b"ab"])
+def test_log_rejects_string_args(args):
+    with pytest.raises(TypeError):
+        log(logging.INFO, lambda: ("%s-%s", args))
+
+
+def test_log_does_not_call_func_when_logging_disabled(caplog):
+    def func():
+        raise AssertionError("should not be called")
+
+    logging.disable(logging.CRITICAL)
+    try:
+        log(logging.INFO, func)
+    finally:
+        logging.disable(logging.NOTSET)
+    assert caplog.messages == []
