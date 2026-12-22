@@ -287,6 +287,11 @@ def test_positive_integer_or_unbounded_str_and_repr():
     assert repr(PositiveIntegerOrUnbounded.of_unbounded()) == "PositiveIntegerOrUnbounded.of_unbounded()"
 
 
+def test_positive_integer_or_unbounded_is_int():
+    assert PositiveIntegerOrUnbounded.of(3).is_int and not PositiveIntegerOrUnbounded.of(3).is_unbounded
+    assert not PositiveIntegerOrUnbounded.of_unbounded().is_int
+
+
 def test_positive_integer_or_unbounded_greater_than():
     assert PositiveIntegerOrUnbounded.of(3).greater_than(2)
     assert not PositiveIntegerOrUnbounded.of(3).greater_than(3)

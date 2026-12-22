@@ -229,13 +229,18 @@ dlog(logging.DEBUG, lambda: f"items: {data}")  # only built if DEBUG is enabled
 
 ### Console
 
-`dumbo_utils.console` provides a shared [rich](https://rich.readthedocs.io/) console with prompts, and a `log` logger. Importing it configures the root logger to print through rich.
+`dumbo_utils.console` provides a shared [rich](https://rich.readthedocs.io/) console with prompts, and a `log` logger that prints through it. Importing the module does not touch the root logger; call `setup_logging()` once at startup to send all logging (e.g. `logging.info(...)`) through rich as well.
 
 ```python
-from dumbo_utils.console import confirm, console, log, prompt
+import logging
+
+from dumbo_utils.console import confirm, console, log, prompt, setup_logging
+
+setup_logging(logging.INFO)  # optional: also print the root logger's messages through rich
 
 console.print("[bold green]Hello![/bold green]")
 log.warning("something [italic]looks[/italic] odd")
+logging.info("printed through rich too, thanks to setup_logging")
 
 name = prompt.ask("Your name")
 if confirm.ask("Continue?"):
