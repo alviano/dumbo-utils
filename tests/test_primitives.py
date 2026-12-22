@@ -105,6 +105,26 @@ def test_private_key():
         Foo(object())
 
 
+@pytest.mark.parametrize("forged_key", [None, object(), PrivateKey()])
+def test_private_key_rejects_forged_keys(forged_key):
+    key = PrivateKey()
+    with pytest.raises(ValueError):
+        key.validate(forged_key)
+
+
+def test_private_key_custom_name_and_help_msg():
+    key = PrivateKey()
+    with pytest.raises(ValueError, match="use the factory"):
+        key.validate(None, name="token", help_msg="use the factory")
+
+
+def test_positive_integer_or_unbounded_rejects_forged_keys():
+    with pytest.raises(ValueError):
+        PositiveIntegerOrUnbounded(1, key=None)
+    with pytest.raises(ValueError):
+        PositiveIntegerOrUnbounded(1, key=PrivateKey())
+
+
 def test_positive_integer_or_unbounded():
     assert PositiveIntegerOrUnbounded.of(1).int_value == 1
     assert PositiveIntegerOrUnbounded.of_unbounded().is_unbounded

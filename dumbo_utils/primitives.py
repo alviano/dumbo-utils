@@ -125,7 +125,12 @@ class PrivateKey:
     default_help_msg: str = dataclasses.field(default="Invalid call to private method")
 
     def validate(self, key: "PrivateKey", name: Optional[str] = None, help_msg: Optional[str] = None):
-        validate(name if name is not None else self.default_name, key, equals=self,
+        # identity, not equality: a fresh PrivateKey() compares equal to this one
+        def is_private_key(value):
+            return value is self
+
+        validate(name if name is not None else self.default_name, key, custom=is_private_key,
+                 enforce_not_none=False,
                  help_msg=help_msg if help_msg is not None else self.default_help_msg)
 
 
@@ -138,7 +143,7 @@ class PositiveIntegerOrUnbounded:
     key: InitVar[PrivateKey]
     __key = PrivateKey()
 
-    def __post_init__(self, key: PrivateKey):
+    def __post_init__(self, key: object):  # checked by PrivateKey, so forged keys raise ValueError
         self.__key.validate(key)
 
     @staticmethod
