@@ -6,7 +6,7 @@ version is 0, a minor bump (0.5 → 0.6) may break compatibility.
 Each release section is published as the GitHub release notes, so keep the `## [x.y.z] - YYYY-MM-DD` headings.
 
 
-## [0.6.0] - Unreleased
+## [0.6.0] - 2026-12-22
 
 Bounded types are now classes that type checkers understand: `class Percentage(BoundedInteger, min_value=0,
 max_value=100)`; the decorators still work. valid8 is no longer a dependency: `dumbo_utils.validation.validate` is now
