@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.13", "3.14"]
+        python-version: ["3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -29,3 +29,18 @@ jobs:
         run: |
           poetry run coverage run -m pytest -q
           poetry run coverage report
+
+  test-oldest-dependencies:
+    # the oldest versions that pyproject.toml allows, e.g. rich>=14.3.3 -> rich==14.3.3
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install the oldest allowed dependencies
+        run: |
+          python .github/scripts/oldest-requirements.py | tee oldest.txt
+          python -m pip install -c oldest.txt -e . pytest
+      - name: Run tests
+        run: python -m pytest -q
