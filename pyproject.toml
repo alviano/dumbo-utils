@@ -9,7 +9,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.13,<4.0"
 dependencies = [
     "rich>=14.3.3,<16",
-    "typeguard>=4.5.1,<5",
+    "typeguard>=4.7.0,<5",
 ]
 
 [project.urls]

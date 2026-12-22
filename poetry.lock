@@ -304,14 +304,14 @@ files = [
 
 [[package]]
 name = "typeguard"
-version = "4.5.1"
+version = "4.7.0"
 description = "Run-time type checker for Python"
 optional = false
-python-versions = ">=3.9"
+python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "typeguard-4.5.1-py3-none-any.whl", hash = "sha256:44d2bf329d49a244110a090b55f5f91aa82d9a9834ebfd30bcc73651e4a8cc40"},
-    {file = "typeguard-4.5.1.tar.gz", hash = "sha256:f6f8ecbbc819c9bc749983cc67c02391e16a9b43b8b27f15dc70ed7c4a007274"},
+    {file = "typeguard-4.7.0-py3-none-any.whl", hash = "sha256:18464521f97ed12123218be0feaa0ede5ec4e55c09ee30ebe3ada7b2266d5674"},
+    {file = "typeguard-4.7.0.tar.gz", hash = "sha256:060e0465dd9e0429301f5f9fa6b39d53de271e9415de85461037b4631a7e6f2c"},
 ]
 
 [package.dependencies]
@@ -332,4 +332,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13,<4.0"
-content-hash = "e1f94f30b5475e3d865144c3f7e37814da4e1767ea943b8060fe798b53b5af29"
+content-hash = "49d2d6e83248b2c49110d9ca3176fbb5e50b49148f57b8be9402275587375def"
