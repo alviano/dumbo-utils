@@ -151,7 +151,7 @@ def validate(
                 contains=contains, subset_of=subset_of, superset_of=superset_of, min_value=min_value,
                 min_strict=min_strict, max_value=max_value, max_strict=max_strict, empty=empty, length=length,
                 min_len=min_len, max_len=max_len)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - any failure of a check is reported as ValidationError
             fail(f"Validation raised {type(e).__name__}: {e}", cause=e)
         else:
             if details is not None:
@@ -162,7 +162,7 @@ def validate(
             message = check_help_msg if check_help_msg is not None else help_msg
             try:
                 result = check(value)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - any failure of a custom check is reported as ValidationError
                 fail(f"Function [{_function_name(check)}] raised {type(e).__name__}: {e}", message, cause=e)
             if result is not True and result is not None:
                 fail(f"Function [{_function_name(check)}] returned [{result!r}] for value {value!r}.", message)

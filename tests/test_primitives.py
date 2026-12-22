@@ -1,10 +1,10 @@
 import dataclasses
 from dataclasses import InitVar
-from typing import Any, Final
+from typing import Any, ClassVar
 
 import pytest
 
-from dumbo_utils.primitives import PrivateKey, bounded_string, bounded_integer, PositiveIntegerOrUnbounded
+from dumbo_utils.primitives import PositiveIntegerOrUnbounded, PrivateKey, bounded_integer, bounded_string
 from dumbo_utils.validation import validate
 
 
@@ -91,7 +91,7 @@ def test_private_key():
     @dataclasses.dataclass
     class Foo:
         key: InitVar[Any]
-        __key: Final = PrivateKey()
+        __key: ClassVar[PrivateKey] = PrivateKey()  # ClassVar: not a field, so __init__ cannot receive it
 
         def __post_init__(self, key: Any):
             self.__key.validate(key)
@@ -103,6 +103,9 @@ def test_private_key():
     Foo.of()
     with pytest.raises(ValueError):
         Foo(object())
+    forged = PrivateKey()
+    with pytest.raises(TypeError, match="unexpected keyword argument"):
+        Foo(forged, _Foo__key=forged)  # type: ignore[call-arg]
 
 
 @pytest.mark.parametrize("forged_key", [None, object(), PrivateKey()])

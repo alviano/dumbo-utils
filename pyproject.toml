@@ -18,7 +18,22 @@ typeguard = "^4.5.1"
 [tool.poetry.group.dev.dependencies]
 coverage = "^7.1.0"
 pytest = "^9.0.2"
+ruff = "^0.17.8"
 
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# dict(a=1) reads better than {"a": 1} for keyword-like arguments, e.g. in parametrized tests
+ignore = ["C408"]
+
+[tool.coverage.run]
+source = ["dumbo_utils"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 95

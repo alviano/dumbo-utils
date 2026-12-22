@@ -1,6 +1,5 @@
-from typing import Iterable
-
 import logging
+from collections.abc import Iterable
 
 
 def log(level, func):
@@ -25,7 +24,7 @@ def log(level, func):
             raise TypeError(f"args must be a tuple or list, not {type(args).__name__}")
         if not isinstance(kwargs, dict):
             raise TypeError(f"kwargs must be a dict, not {type(kwargs).__name__}")
-        logging.log(level, msg, *args, **kwargs)
+        logging.log(level, msg, *args, **kwargs)  # noqa: LOG015 - log() is documented to use the root logger
 
 
 def dlog(level, func):

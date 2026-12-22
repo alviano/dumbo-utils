@@ -4,7 +4,7 @@ import operator
 import types
 from collections.abc import Callable
 from dataclasses import InitVar
-from typing import Any, ClassVar, Optional, Self, Union
+from typing import Any, ClassVar, Self, Union
 
 import typeguard
 
@@ -46,7 +46,7 @@ def _chain_post_init(cls: type) -> None:
         inherited_post_init(self)
         own_post_init(self)
 
-    setattr(cls, '__post_init__', post_init)
+    cls.__post_init__ = post_init
 
 
 def _require_subclass(cls: type, root: type) -> None:
@@ -283,7 +283,7 @@ class PrivateKey:
     default_name: str = dataclasses.field(default="key")
     default_help_msg: str = dataclasses.field(default="Invalid call to private method")
 
-    def validate(self, key: object, name: Optional[str] = None, help_msg: Optional[str] = None):
+    def validate(self, key: object, name: str | None = None, help_msg: str | None = None):
         # identity, not equality: a fresh PrivateKey() compares equal to this one
         def is_private_key(value):
             return value is self
@@ -297,7 +297,7 @@ class PrivateKey:
 @functools.total_ordering
 @dataclasses.dataclass(frozen=True)
 class PositiveIntegerOrUnbounded:
-    __value: Optional[int]
+    __value: int | None
 
     key: InitVar[PrivateKey]
     __key = PrivateKey()

@@ -21,5 +21,9 @@ jobs:
         run: pipx install poetry
       - name: Install dependencies
         run: poetry install --no-interaction
-      - name: Run tests
-        run: poetry run pytest -q
+      - name: Lint
+        run: poetry run ruff check .
+      - name: Run tests with coverage
+        run: |
+          poetry run coverage run -m pytest -q
+          poetry run coverage report

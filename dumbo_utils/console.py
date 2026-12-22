@@ -1,7 +1,8 @@
 import logging
+
 from rich.console import Console
 from rich.logging import RichHandler
-from rich.prompt import Prompt, Confirm
+from rich.prompt import Confirm, Prompt
 
 console = Console()
 prompt = Prompt(console=console)

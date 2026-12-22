@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from dumbo_utils.logging import log, dlog
+from dumbo_utils.logging import dlog, log
 
 
 @pytest.fixture(autouse=True)

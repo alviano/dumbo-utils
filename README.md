@@ -134,12 +134,12 @@ assert Percentage(42) + 8 == Percentage(50)
 
 ### Private constructors
 
-`PrivateKey` lets a class reject direct construction, so instances can only be built through its factory methods.
+`PrivateKey` lets a class reject direct construction, so instances can only be built through its factory methods. In a dataclass, annotate the key as `ClassVar` (or leave it unannotated): with any other annotation, such as `Final`, it becomes a field, and callers could pass a forged key through `__init__`.
 
 ```python
 import dataclasses
 from dataclasses import InitVar
-from typing import Any, Final
+from typing import Any, ClassVar
 
 from dumbo_utils.primitives import PrivateKey
 
@@ -148,7 +148,7 @@ from dumbo_utils.primitives import PrivateKey
 class Token:
     value: str
     key: InitVar[Any]
-    __key: Final = PrivateKey()
+    __key: ClassVar[PrivateKey] = PrivateKey()  # ClassVar, so it is not a field
 
     def __post_init__(self, key: Any):
         self.__key.validate(key)

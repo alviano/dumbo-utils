@@ -36,7 +36,7 @@ def test_pattern_none_raises_value_error_with_enforce_not_none_false():
 
 # --- validate ---------------------------------------------------------------
 
-from dumbo_utils.validation import ValidationError  # noqa: E402
+from dumbo_utils.validation import ValidationError
 
 
 @pytest.mark.parametrize("value, kwargs", [
