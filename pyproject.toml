@@ -10,7 +10,6 @@ packages = [{include = "dumbo_utils"}]
 python = ">=3.13,<4.0"
 rich = "^14.3.3"
 typeguard = "^4.5.1"
-valid8 = "^5.1.2"
 
 [tool.poetry.group.dev.dependencies]
 coverage = "^7.1.0"

@@ -133,21 +133,6 @@ files = [
 toml = ["tomli ; python_full_version <= \"3.11.0a6\""]
 
 [[package]]
-name = "decopatch"
-version = "1.4.10"
-description = "Create decorators easily in python."
-optional = false
-python-versions = "*"
-groups = ["main"]
-files = [
-    {file = "decopatch-1.4.10-py2.py3-none-any.whl", hash = "sha256:e151f7f93de2b1b3fd3f3272dcc7cefd1a69f68ec1c2d8e288ecd9deb36dc5f7"},
-    {file = "decopatch-1.4.10.tar.gz", hash = "sha256:957f49c93f4150182c23f8fb51d13bb3213e0f17a79e09c8cca7057598b55720"},
-]
-
-[package.dependencies]
-makefun = ">=1.5.0"
-
-[[package]]
 name = "iniconfig"
 version = "2.3.0"
 description = "brain-dead simple config-ini parsing"
@@ -157,18 +142,6 @@ groups = ["dev"]
 files = [
     {file = "iniconfig-2.3.0-py3-none-any.whl", hash = "sha256:f631c04d2c48c52b84d0d0549c99ff3859c98df65b3101406327ecc7d53fbf12"},
     {file = "iniconfig-2.3.0.tar.gz", hash = "sha256:c76315c77db068650d49c5b56314774a7804df16fee4402c1f19d6d15d8c4730"},
-]
-
-[[package]]
-name = "makefun"
-version = "1.16.0"
-description = "Small library to dynamically create python functions."
-optional = false
-python-versions = "*"
-groups = ["main"]
-files = [
-    {file = "makefun-1.16.0-py2.py3-none-any.whl", hash = "sha256:43baa4c3e7ae2b17de9ceac20b669e9a67ceeadff31581007cca20a07bbe42c4"},
-    {file = "makefun-1.16.0.tar.gz", hash = "sha256:e14601831570bff1f6d7e68828bcd30d2f5856f24bad5de0ccb22921ceebc947"},
 ]
 
 [[package]]
@@ -292,18 +265,6 @@ pygments = ">=2.13.0,<3.0.0"
 jupyter = ["ipywidgets (>=7.5.1,<9)"]
 
 [[package]]
-name = "six"
-version = "1.17.0"
-description = "Python 2 and 3 compatibility utilities"
-optional = false
-python-versions = "!=3.0.*,!=3.1.*,!=3.2.*,>=2.7"
-groups = ["main"]
-files = [
-    {file = "six-1.17.0-py2.py3-none-any.whl", hash = "sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"},
-    {file = "six-1.17.0.tar.gz", hash = "sha256:ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81"},
-]
-
-[[package]]
 name = "typeguard"
 version = "4.5.1"
 description = "Run-time type checker for Python"
@@ -330,24 +291,7 @@ files = [
     {file = "typing_extensions-4.15.0.tar.gz", hash = "sha256:0cea48d173cc12fa28ecabc3b837ea3cf6f38c6d1136f85cbaaf598984861466"},
 ]
 
-[[package]]
-name = "valid8"
-version = "5.1.2"
-description = "Yet another validation lib ;). Provides tools for general-purpose variable validation, function inputs/outputs validation as well as class fields validation. All entry points raise consistent ValidationError including all contextual details, with dynamic inheritance of ValueError/TypeError as appropriate."
-optional = false
-python-versions = "*"
-groups = ["main"]
-files = [
-    {file = "valid8-5.1.2-py2.py3-none-any.whl", hash = "sha256:cb545f1898085a9d0270eba1f0533c51e4c8e999ff397164c805b5c6b7a627a0"},
-    {file = "valid8-5.1.2.tar.gz", hash = "sha256:2a49bfe4679f92e0bcf6b61453bd1f0cb430044df2c358e85139206c9a98b765"},
-]
-
-[package.dependencies]
-decopatch = "*"
-makefun = "*"
-six = "*"
-
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13,<4.0"
-content-hash = "71cb8f6262796d9215449364635dcf8df0139164b61482a1a6599728f1845299"
+content-hash = "2b28314c15a75dce4cf16b7ba5ba37cda201d83a0679109eebd3ffacf281793d"

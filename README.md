@@ -159,18 +159,29 @@ assert no_limit.greater_than(1_000_000)
 
 ### Validation
 
-`validate` and `ValidationError` come from [valid8](https://smarie.github.io/python-valid8/). `ValidationError` is usually a subclass of `ValueError`, but valid8 makes it a `TypeError` when the value is `None` or when a check raises an exception. To reject `None` with a `ValueError`, pass `enforce_not_none=False` and use a check that returns `False` for `None`, as `pattern` does (it returns `False` for anything that is not a string). `pattern` builds a validator from a regex that must match the whole string.
+`validate(name, value, **checks)` raises `ValidationError` if `value` fails any check. `ValidationError` is always a `ValueError`: also for `None`, and when a comparison or a custom check raises (the original exception is kept as `__cause__`). The checks follow [valid8](https://smarie.github.io/python-valid8/)'s `validate`, so code written for it keeps working:
+
+- values: `equals`, `is_in`, `contains`, `subset_of`, `superset_of`, `instance_of`, `subclass_of`
+- ranges: `min_value`, `max_value` (with `min_strict` / `max_strict`)
+- lengths: `length`, `min_len`, `max_len`, `empty`
+- `custom`: a function, a `(function, help_msg)` tuple, or a list of them; a function passes if it returns `True` or `None`
+- `None` is rejected unless `enforce_not_none=False`, which skips the checks above for `None` but still runs `custom`
+- `help_msg` is prepended to the message and formatted with any extra keyword arguments and with `var_name` / `var_value`
+
+`pattern` builds a check from a regex that must match the whole string (anything that is not a string fails).
 
 ```python
 from dumbo_utils.validation import ValidationError, pattern, validate
 
 validate("age", 42, min_value=0, max_value=150)
 validate("code", "AB12", custom=pattern(r"[A-Z]{2}[0-9]{2}"))
+validate("level", "debug", is_in=["debug", "info"], help_msg="Unknown log level")
 
 try:
-    validate("code", "AB123", custom=pattern(r"[A-Z]{2}[0-9]{2}"))
-except ValidationError:
-    pass
+    validate("code", "AB123", custom=pattern(r"[A-Z]{2}[0-9]{2}"), help_msg="Bad {what}", what="product code")
+except ValidationError as error:
+    assert str(error).startswith("Bad product code. Error validating [code='AB123']")
+    assert isinstance(error, ValueError)
 ```
 
 ### Lazy logging
