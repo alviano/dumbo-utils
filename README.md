@@ -274,13 +274,14 @@ template = load_file(__file__, "templates/page.html")
 
 ### Objects in URLs
 
-`compress_object_for_url` serializes a JSON-compatible object into a compact string to put in a URL. It appends `%21` (an encoded `!`) by default; pass `suffix` to change it.
+`compress_object_for_url` serializes a JSON-compatible object into a compact string to put in a URL. It appends `%21` (an encoded `!`) by default; pass `suffix` to change it. `decompress_object_from_url` turns the string back into the object, and raises `ValueError` if it is not valid.
 
 ```python
-from dumbo_utils.url import compress_object_for_url
+from dumbo_utils.url import compress_object_for_url, decompress_object_from_url
 
 assert compress_object_for_url({"foo": "bar"}) == "eJxLrfTKTTKyyPTP9MqMjPDMTAu0tQUASdgGyg==%21"
 assert compress_object_for_url({"foo": "bar"}, suffix="") == "eJxLrfTKTTKyyPTP9MqMjPDMTAu0tQUASdgGyg=="
+assert decompress_object_from_url("eJxLrfTKTTKyyPTP9MqMjPDMTAu0tQUASdgGyg==%21") == {"foo": "bar"}
 ```
 
 
