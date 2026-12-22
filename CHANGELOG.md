@@ -6,7 +6,7 @@ version is 0, a minor bump (0.5 → 0.6) may break compatibility.
 Each release section is published as the GitHub release notes, so keep the `## [x.y.z] - YYYY-MM-DD` headings.
 
 
-## [0.7.2] - Unreleased
+## [0.7.2] - 2026-12-22
 
 ### Changed
 - Creating bounded values and doing arithmetic on them is about 5-7x faster: valid values are checked inline, and
