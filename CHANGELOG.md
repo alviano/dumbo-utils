@@ -6,6 +6,15 @@ version is 0, a minor bump (0.5 → 0.6) may break compatibility.
 Each release section is published as the GitHub release notes, so keep the `## [x.y.z] - YYYY-MM-DD` headings.
 
 
+## [0.7.2] - Unreleased
+
+### Changed
+- Creating bounded values and doing arithmetic on them is about 5-7x faster: valid values are checked inline, and
+  `validate()` only runs to build the error for invalid ones (errors and messages are unchanged).
+- `dumbo_utils.__version__` is computed on first access, so importing modules that do not use typeguard (e.g.
+  `dumbo_utils.console`, `dumbo_utils.url`) no longer imports `importlib.metadata` (about 15-25 ms less).
+
+
 ## [0.7.1] - 2026-12-22
 
 ### Fixed

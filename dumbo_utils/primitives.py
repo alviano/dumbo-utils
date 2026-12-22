@@ -92,8 +92,12 @@ class BoundedInteger:
         return super().__new__(cls)
 
     def __post_init__(self) -> None:
-        _validate_type(self.value, _is_int)
-        validate('value', self.value, min_value=self._min_value, max_value=self._max_value)
+        value = self.value
+        # fast path for valid values; the same checks through validate() build the error otherwise
+        if _is_int(value) and self._min_value <= value <= self._max_value:
+            return
+        _validate_type(value, _is_int)
+        validate('value', value, min_value=self._min_value, max_value=self._max_value)
 
     @classmethod
     def min_value(cls) -> int:
@@ -198,9 +202,12 @@ class BoundedString:
         return super().__new__(cls)
 
     def __post_init__(self) -> None:
-        _validate_type(self.value, _is_str)
-        validate('value', self.value, min_len=self._min_length, max_len=self._max_length,
-                 custom=self._pattern_check)
+        value = self.value
+        # fast path for valid values; the same checks through validate() build the error otherwise
+        if isinstance(value, str) and self._min_length <= len(value) <= self._max_length and self._pattern_check(value):
+            return
+        _validate_type(value, _is_str)
+        validate('value', value, min_len=self._min_length, max_len=self._max_length, custom=self._pattern_check)
 
     @classmethod
     def min_length(cls) -> int:
