@@ -76,3 +76,22 @@ def test_prompt_and_confirm():
     assert prompt.ask("Your name", stream=io.StringIO("Ada\n")) == "Ada"
     assert confirm.ask("Continue?", stream=io.StringIO("y\n")) is True
     assert confirm.ask("Continue?", stream=io.StringIO("n\n")) is False
+    assert prompt.ask("Color", choices=["red", "blue"], stream=io.StringIO("blue\n")) == "blue"
+    assert prompt.ask("Optional", default=None, stream=io.StringIO("x\n")) == "x"
+
+
+def test_prompt_and_confirm_use_the_shared_console():
+    with console.capture() as capture:
+        prompt.ask("Your name", stream=io.StringIO("Ada\n"))
+        confirm.ask("Continue?", stream=io.StringIO("y\n"))
+    assert "Your name" in capture.get() and "Continue?" in capture.get()
+
+
+def test_prompt_on_another_console():
+    from rich.console import Console
+
+    other = Console(file=io.StringIO())
+    with console.capture() as capture:
+        assert prompt.ask("Elsewhere", console=other, stream=io.StringIO("x\n")) == "x"
+    assert "Elsewhere" not in capture.get()
+    assert "Elsewhere" in other.file.getvalue()

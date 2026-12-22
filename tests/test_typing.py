@@ -7,6 +7,7 @@ from typing import assert_type
 
 import pytest
 
+from dumbo_utils.console import confirm, prompt
 from dumbo_utils.primitives import BoundedInteger, BoundedString, PositiveIntegerOrUnbounded
 
 
@@ -43,6 +44,14 @@ def test_inferred_types():
 
     assert_type(PositiveIntegerOrUnbounded.of(1) + 1, PositiveIntegerOrUnbounded)
     assert_type(PositiveIntegerOrUnbounded.of(1).int_value, int)
+
+
+def test_prompt_types():
+    import io
+
+    assert_type(prompt.ask("Name", stream=io.StringIO("Ada\n")), str)
+    assert_type(prompt.ask("Name", default=None, stream=io.StringIO("\n")), str | None)
+    assert_type(confirm.ask("Continue?", stream=io.StringIO("y\n")), bool)
 
 
 def test_mistakes_are_reported():

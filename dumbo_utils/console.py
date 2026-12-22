@@ -3,14 +3,46 @@
 Importing this module does not configure the root logger: call `setup_logging()` to send all logging through rich.
 """
 import logging
+from typing import Any, TextIO, overload
 
 from rich.console import Console
 from rich.logging import RichHandler
-from rich.prompt import Confirm, Prompt
+from rich.prompt import Confirm, Prompt, PromptBase
+from rich.text import TextType
 
 console = Console()
-prompt = Prompt(console=console)
-confirm = Confirm(console=console)
+
+
+class SharedConsolePrompt[T]:
+    """Ask questions on the shared `console`, with the same arguments as rich's `Prompt.ask`.
+
+    rich's `ask` is a class method, so calling it on a `Prompt(console=...)` instance ignores that console.
+    """
+
+    def __init__(self, prompt_class: type[PromptBase[T]]) -> None:
+        self.prompt_class = prompt_class
+
+    @overload
+    def ask[D](self, prompt: TextType = "", *, console: Console | None = None, password: bool = False,
+               choices: list[str] | None = None, case_sensitive: bool = True, show_default: bool = True,
+               show_choices: bool = True, default: D, stream: TextIO | None = None) -> T | D: ...
+
+    @overload
+    def ask(self, prompt: TextType = "", *, console: Console | None = None, password: bool = False,
+            choices: list[str] | None = None, case_sensitive: bool = True, show_default: bool = True,
+            show_choices: bool = True, stream: TextIO | None = None) -> T: ...
+
+    def ask(self, prompt: TextType = "", *, console: Console | None = None, **kwargs: Any) -> Any:
+        return self.prompt_class.ask(prompt, console=console if console is not None else _shared_console(),
+                                     **kwargs)
+
+
+def _shared_console() -> Console:
+    return console
+
+
+prompt = SharedConsolePrompt(Prompt)
+confirm = SharedConsolePrompt(Confirm)
 
 
 def _rich_handler() -> RichHandler:
