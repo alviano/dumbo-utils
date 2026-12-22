@@ -25,12 +25,18 @@ jobs:
             echo "Tag ${GITHUB_REF_NAME} does not match pyproject.toml version ${version}" >&2
             exit 1
           fi
+      - name: Extract release notes from CHANGELOG.md
+        run: .github/scripts/release-notes.sh "$(poetry version -s)" > release-notes.md
       - name: Build
         run: poetry build
       - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
 
   publish:
     needs: build
@@ -46,3 +52,26 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --verify-tag \
+            --title "dumbo-utils ${GITHUB_REF_NAME#v}" \
+            --notes-file release-notes.md

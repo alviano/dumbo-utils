@@ -6,6 +6,10 @@ authors = ["Mario Alviano <mario.alviano@gmail.com>"]
 readme = "README.md"
 packages = [{include = "dumbo_utils"}]
 
+[tool.poetry.urls]
+Repository = "https://github.com/alviano/dumbo-utils"
+Changelog = "https://github.com/alviano/dumbo-utils/blob/main/CHANGELOG.md"
+
 [tool.poetry.dependencies]
 python = ">=3.13,<4.0"
 rich = "^14.3.3"

@@ -16,6 +16,8 @@ Add to your project with
 $ poetry add dumbo-utils
 ```
 
+See [CHANGELOG.md](https://github.com/alviano/dumbo-utils/blob/main/CHANGELOG.md) for what changed in each version, and how to migrate across breaking changes.
+
 
 ## Usage
 
@@ -261,11 +263,14 @@ $ poetry install
 $ poetry run pytest
 ```
 
-To release a new version on PyPI, bump the version, commit, and push a matching tag:
-```bash
-$ poetry version <new-version>
-$ git commit -am "Release <new-version>"
-$ git tag v<new-version>
-$ git push origin main v<new-version>
-```
-GitHub Actions runs the tests, builds the package and publishes it.
+To release a new version:
+1. Describe the changes in a `## [<new-version>] - YYYY-MM-DD` section of `CHANGELOG.md`, with migration notes for anything that breaks compatibility.
+2. Bump the version, commit, and push a matching tag:
+   ```bash
+   $ poetry version <new-version>
+   $ git commit -am "Release <new-version>"
+   $ git tag v<new-version>
+   $ git push origin main v<new-version>
+   ```
+
+GitHub Actions runs the tests, checks that the tag matches the version and that `CHANGELOG.md` has a dated section for it, builds the package, publishes it on PyPI, and creates a GitHub release with that section as release notes.
