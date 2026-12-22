@@ -126,3 +126,42 @@ def test_positive_integer_or_unbounded_addition():
     assert PositiveIntegerOrUnbounded.of(1) + 0 == PositiveIntegerOrUnbounded.of(1)
     with pytest.raises(ValueError):
         PositiveIntegerOrUnbounded.of(1) + (-1)
+
+
+def test_bounded_integer_arithmetic():
+    @bounded_integer(min_value=-10, max_value=10)
+    class Foo:
+        ...
+
+    assert Foo(2) + Foo(3) == Foo(5)
+    assert Foo(2) + 3 == Foo(5)
+    assert Foo(2) * 3 == Foo(6)
+    assert 3 * Foo(2) == Foo(6)
+    assert -Foo(2) == Foo(-2)
+    with pytest.raises(ValueError):
+        Foo(10) + 1
+
+
+def test_bounded_integer_reflected_addition_and_subtraction():
+    @bounded_integer(min_value=-10, max_value=10)
+    class Foo:
+        ...
+
+    assert 3 + Foo(2) == Foo(5)
+    assert Foo(5) - Foo(2) == Foo(3)
+    assert Foo(5) - 2 == Foo(3)
+    assert 2 - Foo(5) == Foo(-3)
+    with pytest.raises(ValueError):
+        Foo(-10) - 1
+    with pytest.raises(ValueError):
+        10 + Foo(1)
+
+
+def test_bounded_integer_neg_out_of_bounds():
+    @bounded_integer(min_value=0, max_value=10)
+    class Foo:
+        ...
+
+    assert -Foo(0) == Foo(0)
+    with pytest.raises(ValueError):
+        -Foo(1)

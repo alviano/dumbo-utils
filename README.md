@@ -5,7 +5,7 @@ Different utilities to be reused in other projects
 
 # Prerequisites
 
-- Python 3.10+
+- Python 3.13+
 
 
 

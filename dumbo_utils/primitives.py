@@ -10,14 +10,19 @@ from dumbo_utils.validation import validate, validate_does_not_have_attributes
 
 
 def _arithmetic(cls):
-    validate(cls.__name__, hasattr(cls, '__add__'), equals=False)
-    validate(cls.__name__, hasattr(cls, '__mul__'), equals=False)
-    validate(cls.__name__, hasattr(cls, '__rmul__'), equals=False)
-    validate(cls.__name__, hasattr(cls, '__neg__'), equals=False)
-    setattr(cls, '__add__', lambda self, other: cls(self.value + (other.value if type(other) == cls else other)))
-    setattr(cls, '__mul__', lambda self, other: cls(self.value * (other.value if type(other) == cls else other)))
-    setattr(cls, '__rmul__', lambda self, other: cls(self.value * (other.value if type(other) == cls else other)))
-    setattr(cls, '__neg__', lambda self: getattr(cls, '__mul__')(-1))
+    for attribute in ('__add__', '__radd__', '__sub__', '__rsub__', '__mul__', '__rmul__', '__neg__'):
+        validate(cls.__name__, hasattr(cls, attribute), equals=False)
+
+    def value_of(other):
+        return other.value if type(other) is cls else other
+
+    setattr(cls, '__add__', lambda self, other: cls(self.value + value_of(other)))
+    setattr(cls, '__radd__', lambda self, other: cls(value_of(other) + self.value))
+    setattr(cls, '__sub__', lambda self, other: cls(self.value - value_of(other)))
+    setattr(cls, '__rsub__', lambda self, other: cls(value_of(other) - self.value))
+    setattr(cls, '__mul__', lambda self, other: cls(self.value * value_of(other)))
+    setattr(cls, '__rmul__', lambda self, other: cls(value_of(other) * self.value))
+    setattr(cls, '__neg__', lambda self: self * -1)
 
 
 @typeguard.typechecked

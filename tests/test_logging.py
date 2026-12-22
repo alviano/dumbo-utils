@@ -1,0 +1,55 @@
+import logging
+
+import pytest
+
+from dumbo_utils.logging import log, dlog
+
+
+@pytest.fixture(autouse=True)
+def root_level():
+    previous = logging.root.level
+    logging.root.setLevel(logging.INFO)
+    yield
+    logging.root.setLevel(previous)
+
+
+def test_log_string(caplog):
+    log(logging.INFO, lambda: "hello")
+    assert caplog.messages == ["hello"]
+
+
+def test_log_msg_and_args(caplog):
+    log(logging.INFO, lambda: ("hello %s", ("world",)))
+    assert caplog.messages == ["hello world"]
+
+
+def test_log_msg_args_and_kwargs(caplog):
+    log(logging.INFO, lambda: ("hello %s", ("world",), {"extra": {"foo": "bar"}}))
+    assert caplog.messages == ["hello world"]
+    assert caplog.records[0].foo == "bar"
+
+
+def test_log_below_level_does_not_call_func(caplog):
+    def func():
+        raise AssertionError("should not be called")
+
+    log(logging.DEBUG, func)
+    assert caplog.messages == []
+
+
+def test_dlog(caplog):
+    dlog(logging.INFO, lambda: "hello")
+    assert caplog.messages == (["hello"] if __debug__ else [])
+
+
+@pytest.mark.parametrize("data, error", [
+    (42, TypeError),
+    (("only one",), ValueError),
+    (("a", (), {}, "extra"), ValueError),
+    ((42, ()), TypeError),
+    (("msg", 42), TypeError),
+    (("msg", (), "not a dict"), TypeError),
+])
+def test_log_invalid_input(data, error):
+    with pytest.raises(error):
+        log(logging.INFO, lambda: data)

@@ -10,20 +10,24 @@ def log(level, func):
         if type(data) is str:
             msg = data
         else:
-            assert isinstance(data, Iterable)
+            if not isinstance(data, Iterable):
+                raise TypeError(f"func must return a str or a tuple, not {type(data).__name__}")
             data = list(data)
             if len(data) == 2:
                 msg, args = data
-            else:
-                assert len(data) == 3
+            elif len(data) == 3:
                 msg, args, kwargs = data
-        assert type(data) is str
-        assert isinstance(args, Iterable)
-        assert isinstance(kwargs, dict)
+            else:
+                raise ValueError(f"func must return (msg, args) or (msg, args, kwargs), not {len(data)} items")
+        if type(msg) is not str:
+            raise TypeError(f"msg must be a str, not {type(msg).__name__}")
+        if not isinstance(args, Iterable):
+            raise TypeError(f"args must be iterable, not {type(args).__name__}")
+        if not isinstance(kwargs, dict):
+            raise TypeError(f"kwargs must be a dict, not {type(kwargs).__name__}")
         logging.log(level, msg, *args, **kwargs)
 
 
 def dlog(level, func):
     if __debug__:
         log(level, func)
-
